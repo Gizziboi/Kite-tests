@@ -26,10 +26,11 @@ SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SIZE%x*}; H=$
 X=$((W / 2)); Y1=$((H * 3 / 4)); Y2=$((H * 3 / 10))
 
 median() { sort -n | awk '{a[NR]=$1} END {print (NR ? a[int((NR+1)/2)] : "")}'; }
-field() { grep -m1 "$1" "$2" | grep -o '[0-9.]*' | head -1; }
+field() { grep -m1 "$1" "$2" | sed 's/^[^:]*: *//' | grep -o '^[0-9.]*'; } # the number after the colon
 
 measure() { # $1 label  $2 apk  $3 round
   local tag="$1-r$3" f
+  if ! timeout 60 adb wait-for-device 2>/dev/null; then say "$tag: the emulator went away; skipped"; return; fi
   adb uninstall $PKG >/dev/null 2>&1
   adb install -r -g "$2" >/dev/null 2>&1 || { say "$tag: install failed"; return; }
   # first launch: lets the app set itself up and fetch the feed once
